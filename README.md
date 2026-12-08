@@ -2,6 +2,12 @@
 
 GhostCut Director is a Mac app and a `director` command line that cut multicam talking video: I give it a folder of camera cards, and it syncs the clips, picks the takes, grades the cameras to match, chooses an angle for every spoken line, finishes the audio, and hands back a horizontal cut, a vertical cut, editable timelines, and a written record of every choice.
 
+## Demo
+
+[![GhostCut Director demo: one real shoot, camera cards in, finished video out (1:09)](docs/demo-poster.jpg)](https://pub-03f7bc79b2ab4f189f32839f34d6fd24.r2.dev/ghostai/ghostcut-demo/GhostCut-Director-Demo-16x9.mp4)
+
+One real shoot from start to finish in 69 seconds: two cameras and a mic synced (the drone records no audio), the false start cut, the cameras graded, an angle picked for every line, then the finished horizontal and vertical cuts and the timelines. The hackathon submission video (2:14) is at https://youtu.be/qOY_rNQEcWQ.
+
 ## Try it in two minutes
 
 ```bash
@@ -13,8 +19,6 @@ director demo --out-dir director-demo
 You need Python 3.11 or newer and `ffmpeg`/`ffprobe` on your `PATH`. No footage and no API keys are needed.
 
 `director demo` makes a small synthetic shoot in `director-demo/shoot/` (a lav track and three cameras at known offsets, one of them silent, with a deliberate restart in the script), runs the real `director cut` pipeline on it offline, and checks its own work. You will see the sync offsets against the known ones (pass within one frame), how many seconds the restart removal took out, and where to look next: `director-demo/job/cut.mp4`, `director-demo/job/vertical.mp4`, `director-demo/job/timeline.fcpxml`, and `director-demo/job/cut.json`. It exits non-zero if a check fails. `director demo --muse` runs the same shoot with Muse and SAM when `MODEL_API_KEY` is set; `--keep` reuses shoot media already in the output folder.
-
-Demo video (2:14): https://youtu.be/qOY_rNQEcWQ
 
 ## Built with Meta's AI
 
