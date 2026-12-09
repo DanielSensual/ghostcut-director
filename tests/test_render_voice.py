@@ -65,16 +65,19 @@ def drifted(clean: np.ndarray, slots: list[tuple[int, int]], lags_ms: list[int],
 class DecodeEnvelope(unittest.TestCase):
     def test_decode_places_samples_by_timestamp(self):
         with tempfile.TemporaryDirectory() as d:
-            f = Path(d) / "gap.mka"  # 3 s tone with 0.2 s of packets removed but their timestamps kept
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=440:r=48000:d=3", "-af",
-                            "aselect='not(between(t,1,1.2))'", "-ac", "2", "-c:a", "pcm_s16le", str(f)], check=True)
+            # 2.8 s tone; packets from 1 s on are stamped 0.2 s later, leaving a 0.2 s hole in the timestamps. (Not
+            # aselect: ffmpeg 8.0.1, the ubuntu-26.04 runner's, passes every frame through it, so there was no hole.)
+            f = Path(d) / "gap.mka"
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=440:r=48000:d=2.8:samples_per_frame=960", "-af",
+                            "asetpts='PTS+gte(PTS*TB,1)*0.2/TB'", "-ac", "2", "-c:a", "pcm_s16le", str(f)], check=True)
             x = rv.decode_ts(f)
         self.assertEqual(x.dtype, np.float32)
         self.assertEqual(x.shape[1], 2)
-        self.assertLess(abs(len(x) - 3 * SR), 48)  # back to back it would be ~2.79 s
+        self.assertLess(abs(len(x) - 3 * SR), 48)  # back to back it would be 2.8 s
         self.assertLess(np.abs(x[int(1.05 * SR):int(1.15 * SR)]).max(), 1e-3)  # the hole stays silent
         i = np.arange(int(2.0 * SR), int(2.0 * SR) + 480)
-        ref = 0.125 * np.sqrt(0.5) * np.sin(2 * np.pi * 440 * i / SR)  # 1/8, upmixed -3 dB; same phase after the hole
+        # 1/8, upmixed -3 dB; 0.2 s is 88 whole cycles of 440 Hz, so the phase after the hole matches the timestamp
+        ref = 0.125 * np.sqrt(0.5) * np.sin(2 * np.pi * 440 * i / SR)
         self.assertLess(np.abs(x[i, 0] - ref).max(), 2e-3)
 
     def test_envelope_is_1ms_and_speech_band(self):
